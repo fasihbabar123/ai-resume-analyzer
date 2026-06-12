@@ -11,11 +11,35 @@ type AnalysisResult = {
   suggestedBullets: string[];
 };
 
+function getScoreCategory(score: number) {
+  if (score >= 90) return "Excellent";
+  if (score >= 75) return "Good";
+  if (score >= 60) return "Needs Improvement";
+  return "Needs Work";
+}
+
+function getScoreMessage(score: number) {
+  if (score >= 90) {
+    return "Your resume has a strong foundation and clearly shows relevant skills and project work.";
+  }
+
+  if (score >= 75) {
+    return "Your resume is on the right track, but it can improve with stronger project details and more specific results.";
+  }
+
+  if (score >= 60) {
+    return "Your resume has potential, but it needs clearer skills, stronger projects, and more job-focused wording.";
+  }
+
+  return "Your resume needs more detail. Add technical skills, projects, GitHub links, and stronger bullet points.";
+}
+
 export default function Home() {
   const [resumeText, setResumeText] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
 
   function handleUseSampleResume() {
     setResumeText(`Fasih Babar
@@ -35,23 +59,27 @@ Education:
 Bachelor's in Computer Science`);
     setResult(null);
     setStatus("");
+    setCopyStatus("");
   }
 
   function handleClear() {
     setResumeText("");
     setResult(null);
     setStatus("");
+    setCopyStatus("");
   }
 
   async function handleAnalyze() {
     if (!resumeText.trim()) {
       setStatus("Please paste your resume text first.");
       setResult(null);
+      setCopyStatus("");
       return;
     }
 
     setIsLoading(true);
     setStatus("");
+    setCopyStatus("");
     setResult(null);
 
     try {
@@ -75,6 +103,41 @@ Bachelor's in Computer Science`);
       setStatus("Could not connect to the analysis API.");
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function handleCopyFeedback() {
+    if (!result) return;
+
+    const feedbackText = `
+Resume Score: ${result.score}/100
+Category: ${getScoreCategory(result.score)}
+
+Summary:
+${result.summary}
+
+Strengths:
+${result.strengths.map((item) => `- ${item}`).join("\n")}
+
+Improvements:
+${result.improvements.map((item) => `- ${item}`).join("\n")}
+
+Missing Skills:
+${
+  result.missingSkills.length > 0
+    ? result.missingSkills.map((item) => `- ${item}`).join("\n")
+    : "No major missing skills found."
+}
+
+Suggested Project Bullets:
+${result.suggestedBullets.map((item) => `- ${item}`).join("\n")}
+`;
+
+    try {
+      await navigator.clipboard.writeText(feedbackText.trim());
+      setCopyStatus("Feedback copied to clipboard.");
+    } catch {
+      setCopyStatus("Could not copy feedback.");
     }
   }
 
@@ -153,9 +216,21 @@ Bachelor's in Computer Science`);
             {result && (
               <div className="mt-5 space-y-5">
                 <div className="rounded-xl border border-cyan-400/40 bg-slate-950 p-5">
-                  <p className="text-sm text-slate-400">Resume Score</p>
-                  <p className="mt-2 text-4xl font-bold text-cyan-400">
-                    {result.score}/100
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm text-slate-400">Resume Score</p>
+                      <p className="mt-2 text-4xl font-bold text-cyan-400">
+                        {result.score}/100
+                      </p>
+                    </div>
+
+                    <div className="rounded-full border border-cyan-400/40 px-4 py-2 text-sm font-semibold text-cyan-300">
+                      {getScoreCategory(result.score)}
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-sm leading-6 text-slate-300">
+                    {getScoreMessage(result.score)}
                   </p>
                 </div>
 
@@ -212,6 +287,20 @@ Bachelor's in Computer Science`);
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-5">
+                  <button
+                    onClick={handleCopyFeedback}
+                    type="button"
+                    className="w-full rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300"
+                  >
+                    Copy Feedback
+                  </button>
+
+                  {copyStatus && (
+                    <p className="mt-3 text-sm text-cyan-300">{copyStatus}</p>
+                  )}
                 </div>
               </div>
             )}
