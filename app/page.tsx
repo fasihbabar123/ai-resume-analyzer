@@ -8,6 +8,7 @@ type AnalysisResult = {
   strengths: string[];
   improvements: string[];
   missingSkills: string[];
+  suggestedBullets: string[];
 };
 
 export default function Home() {
@@ -15,6 +16,32 @@ export default function Home() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  function handleUseSampleResume() {
+    setResumeText(`Fasih Babar
+Computer Science Graduate
+
+Skills:
+JavaScript, TypeScript, React, Next.js, Tailwind CSS, Git, GitHub, REST APIs
+
+Projects:
+Portfolio Website
+Built a responsive portfolio website using Next.js, TypeScript, and Tailwind CSS.
+Added a contact form using a custom API route.
+Created a Weather API demo that calls an external API and displays live weather data.
+Deployed the project using Vercel and managed the code with GitHub.
+
+Education:
+Bachelor's in Computer Science`);
+    setResult(null);
+    setStatus("");
+  }
+
+  function handleClear() {
+    setResumeText("");
+    setResult(null);
+    setStatus("");
+  }
 
   async function handleAnalyze() {
     if (!resumeText.trim()) {
@@ -85,13 +112,31 @@ export default function Home() {
               className="mt-3 w-full resize-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400"
             />
 
-            <button
-              onClick={handleAnalyze}
-              disabled={isLoading}
-              className="mt-5 w-full rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isLoading ? "Analyzing..." : "Analyze Resume"}
-            </button>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <button
+                onClick={handleAnalyze}
+                disabled={isLoading}
+                className="rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
+              >
+                {isLoading ? "Analyzing..." : "Analyze Resume"}
+              </button>
+
+              <button
+                onClick={handleUseSampleResume}
+                type="button"
+                className="rounded-xl border border-slate-700 px-5 py-3 font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-cyan-400"
+              >
+                Sample
+              </button>
+
+              <button
+                onClick={handleClear}
+                type="button"
+                className="rounded-xl border border-slate-700 px-5 py-3 font-semibold text-slate-200 transition hover:border-red-400 hover:text-red-300 sm:col-span-3"
+              >
+                Clear
+              </button>
+            </div>
 
             {status && <p className="mt-4 text-sm text-red-300">{status}</p>}
           </div>
@@ -158,6 +203,15 @@ export default function Home() {
                       No major missing skills found from this basic scan.
                     </p>
                   )}
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-5">
+                  <h3 className="font-semibold">Suggested Project Bullets</h3>
+                  <ul className="mt-3 list-inside list-disc space-y-2 text-sm text-slate-300">
+                    {result.suggestedBullets.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             )}
