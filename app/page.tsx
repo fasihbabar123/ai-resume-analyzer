@@ -34,6 +34,13 @@ function getScoreMessage(score: number) {
   return "Your resume needs more detail. Add technical skills, projects, GitHub links, and stronger bullet points.";
 }
 
+function getScoreBarColor(score: number) {
+  if (score >= 90) return "bg-emerald-400";
+  if (score >= 75) return "bg-cyan-400";
+  if (score >= 60) return "bg-yellow-400";
+  return "bg-red-400";
+}
+
 export default function Home() {
   const [resumeText, setResumeText] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -227,6 +234,18 @@ ${result.suggestedBullets.map((item) => `- ${item}`).join("\n")}
                     <div className="rounded-full border border-cyan-400/40 px-4 py-2 text-sm font-semibold text-cyan-300">
                       {getScoreCategory(result.score)}
                     </div>
+                  </div>
+
+                  <div className="mt-5 h-3 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className={`h-full rounded-full ${getScoreBarColor(result.score)}`}
+                      style={{ width: `${result.score}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-2 flex justify-between text-xs text-slate-500">
+                    <span>Needs Work</span>
+                    <span>Excellent</span>
                   </div>
 
                   <p className="mt-4 text-sm leading-6 text-slate-300">
