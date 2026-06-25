@@ -1,4 +1,73 @@
 import { NextResponse } from "next/server";
+import { openai } from "@/lib/openai";
+
+type AiResumeResponse = {
+  score: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  missingSkills: string[];
+  suggestedBullets: string[];
+};
+
+function getFallbackResponse(): AiResumeResponse {
+  return {
+    score: 70,
+    summary:
+      "Your resume has useful information, but it needs clearer project details, stronger technical keywords, and more specific achievements.",
+    strengths: [
+      "Your resume includes relevant technical skills.",
+      "Your resume shows practical project experience.",
+      "Your resume includes deployment and GitHub experience, which is useful for junior developer roles.",
+    ],
+    improvements: [
+      "Add stronger project bullet points that explain what you built, which tools you used, and what problem each project solves.",
+      "Include live demo links and GitHub links for each project.",
+      "Add more backend/database details if you are applying for full-stack roles.",
+      "Use stronger action verbs such as built, developed, implemented, connected, deployed, and improved.",
+    ],
+    missingSkills: ["Database/Supabase", "Authentication", "Testing"],
+    suggestedBullets: [
+      "Built a responsive portfolio website using Next.js, TypeScript, and Tailwind CSS to showcase projects, skills, and contact information.",
+      "Developed a full-stack job application tracker with Supabase database storage, add/edit/delete functionality, filtering, and search.",
+      "Created a resume analyzer web app that provides structured feedback including score, strengths, improvements, and suggested resume bullets.",
+    ],
+  };
+}
+
+function safeParseAiResponse(text: string): AiResumeResponse {
+  try {
+    const cleanedText = text
+      .replace(/```json/g, "")
+      .replace(/```/g, "")
+      .trim();
+
+    const parsed = JSON.parse(cleanedText);
+
+    return {
+      score:
+        typeof parsed.score === "number"
+          ? Math.min(100, Math.max(0, parsed.score))
+          : 70,
+      summary:
+        typeof parsed.summary === "string"
+          ? parsed.summary
+          : "Your resume was analyzed successfully. Review the feedback below to improve it for developer roles.",
+      strengths: Array.isArray(parsed.strengths) ? parsed.strengths : [],
+      improvements: Array.isArray(parsed.improvements)
+        ? parsed.improvements
+        : [],
+      missingSkills: Array.isArray(parsed.missingSkills)
+        ? parsed.missingSkills
+        : [],
+      suggestedBullets: Array.isArray(parsed.suggestedBullets)
+        ? parsed.suggestedBullets
+        : [],
+    };
+  } catch {
+    return getFallbackResponse();
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -15,117 +84,54 @@ export async function POST(request: Request) {
       );
     }
 
-    const text = resumeText.toLowerCase();
+    const prompt = `
+You are an expert technical resume reviewer for junior frontend and full-stack developer roles.
 
-    const checks = {
-      javascript: text.includes("javascript"),
-      typescript: text.includes("typescript"),
-      react: text.includes("react"),
-      next: text.includes("next"),
-      api: text.includes("api"),
-      github: text.includes("github"),
-      project: text.includes("project"),
-      deployment:
-        text.includes("deployed") ||
-        text.includes("vercel") ||
-        text.includes("live demo"),
-      database:
-        text.includes("database") ||
-        text.includes("supabase") ||
-        text.includes("mongodb") ||
-        text.includes("postgres"),
-      education:
-        text.includes("bachelor") ||
-        text.includes("degree") ||
-        text.includes("computer science"),
-      actionVerbs:
-        text.includes("built") ||
-        text.includes("developed") ||
-        text.includes("created") ||
-        text.includes("implemented"),
-      measurableResults:
-        text.includes("%") ||
-        text.includes("improved") ||
-        text.includes("reduced") ||
-        text.includes("increased"),
-    };
+Analyze the resume text below and return ONLY valid JSON.
+Do not include markdown.
+Do not include explanations outside JSON.
 
-    let score = 40;
+The JSON must match this exact shape:
+{
+  "score": 80,
+  "summary": "short summary here",
+  "strengths": ["strength 1", "strength 2", "strength 3"],
+  "improvements": ["improvement 1", "improvement 2", "improvement 3", "improvement 4"],
+  "missingSkills": ["skill 1", "skill 2"],
+  "suggestedBullets": ["bullet 1", "bullet 2", "bullet 3"]
+}
 
-    if (checks.education) score += 8;
-    if (checks.javascript) score += 7;
-    if (checks.typescript) score += 7;
-    if (checks.react) score += 7;
-    if (checks.next) score += 7;
-    if (checks.api) score += 7;
-    if (checks.github) score += 5;
-    if (checks.project) score += 10;
-    if (checks.deployment) score += 6;
-    if (checks.database) score += 6;
-    if (checks.actionVerbs) score += 5;
-    if (checks.measurableResults) score += 5;
+Rules:
+- score must be a number from 0 to 100.
+- strengths should contain 3 to 5 items.
+- improvements should contain 4 to 6 items.
+- missingSkills should contain important missing developer skills or an empty array.
+- suggestedBullets should contain 3 to 5 improved resume bullet points.
+- Focus on React, Next.js, TypeScript, Tailwind CSS, APIs, GitHub, Vercel, Supabase, and full-stack projects.
+- Be specific and practical.
+- Do not invent degrees, companies, or job experience not shown in the resume.
 
-    if (score > 100) score = 100;
+Resume text:
+${resumeText}
+`;
 
-    const missingSkills: string[] = [];
+    const response = await openai.responses.create({
+      model: "gpt-4o-mini",
+      input: prompt,
+    });
 
-    if (!checks.javascript) missingSkills.push("JavaScript");
-    if (!checks.typescript) missingSkills.push("TypeScript");
-    if (!checks.react) missingSkills.push("React");
-    if (!checks.next) missingSkills.push("Next.js");
-    if (!checks.api) missingSkills.push("REST APIs");
-    if (!checks.github) missingSkills.push("GitHub");
-    if (!checks.database) missingSkills.push("Database/Supabase");
+    const aiText = response.output_text;
 
-    const strengths = [
-      checks.education
-        ? "Your resume includes your Computer Science education, which is useful for junior developer roles."
-        : "Your resume has a basic structure, but your education section should be clearer.",
-      checks.project
-        ? "You mention projects, which is important because practical work helps prove your skills."
-        : "You should add project work because recruiters want proof that you can build things.",
-      checks.api
-        ? "You mention API experience, which is valuable for full-stack and backend-related roles."
-        : "Adding API experience would make your resume stronger.",
-      checks.github
-        ? "You mention GitHub, which helps employers find and review your code."
-        : "Adding your GitHub profile will make your resume more credible.",
-    ];
+    if (!aiText) {
+      return NextResponse.json(getFallbackResponse(), { status: 200 });
+    }
 
-    const improvements = [
-      "Add 2–3 strong bullet points under each project explaining what you built, which technologies you used, and what problem it solved.",
-      "Include live demo links for deployed projects where possible.",
-      "Use action verbs such as built, developed, implemented, connected, deployed, and improved.",
-      "Add more specific technical skills instead of broad phrases like 'computer skills'.",
-      "Mention backend/API work clearly if you are applying for full-stack roles.",
-      checks.measurableResults
-        ? "You have some result-focused wording. Keep improving this by adding numbers where possible."
-        : "Add measurable results where possible, such as performance improvements, number of features, or user impact.",
-    ];
+    const result = safeParseAiResponse(aiText);
 
-    const suggestedBullets = [
-      "Built a responsive portfolio website using Next.js, TypeScript, and Tailwind CSS to showcase projects, skills, and contact information.",
-      "Implemented custom API routes in Next.js to handle form submissions and external API requests.",
-      "Developed a Weather API demo that fetches live weather data and displays temperature, humidity, and wind speed.",
-      "Managed project versions using Git and GitHub and deployed the application using Vercel.",
-    ];
-
-    return NextResponse.json(
-      {
-        score,
-        summary:
-          "This analysis is based on resume keywords, project details, and developer job-readiness signals. It is currently rule-based and will later be upgraded with AI-powered feedback.",
-        strengths,
-        improvements,
-        missingSkills,
-        suggestedBullets,
-      },
-      { status: 200 }
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Something went wrong while analyzing the resume." },
-      { status: 500 }
-    );
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    console.error("AI resume analysis error:", error);
+  
+    return NextResponse.json(getFallbackResponse(), { status: 200 });
   }
 }
