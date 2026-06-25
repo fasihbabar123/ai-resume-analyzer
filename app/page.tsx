@@ -160,8 +160,7 @@ ${result.suggestedBullets.map((item) => `- ${item}`).join("\n")}
         </h1>
 
         <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
-          Paste your resume text below and get structured feedback on your
-          skills, project descriptions, and job readiness.
+        Paste your resume text below to receive structured resume feedback, including a score, strengths, improvements, missing skills, and suggested project bullet points.
         </p>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -205,7 +204,14 @@ ${result.suggestedBullets.map((item) => `- ${item}`).join("\n")}
                 className="rounded-xl border border-slate-700 px-5 py-3 font-semibold text-slate-200 transition hover:border-red-400 hover:text-red-300 sm:col-span-3"
               >
                 Clear
+
+                <p className="mt-4 text-center text-sm leading-6 text-slate-400">
+                  Feedback is generated through the analyzer API. If the AI service is
+                  unavailable, the app shows a structured fallback response.
+                </p>
               </button>
+
+              
             </div>
 
             {status && <p className="mt-4 text-sm text-red-300">{status}</p>}
@@ -216,7 +222,7 @@ ${result.suggestedBullets.map((item) => `- ${item}`).join("\n")}
 
             {!result && (
               <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950 p-5 text-sm leading-7 text-slate-300">
-                Your resume feedback will appear here.
+                Run an analysis to see your resume score, strengths, improvements, missing skills, and suggested bullet points.
               </div>
             )}
 
